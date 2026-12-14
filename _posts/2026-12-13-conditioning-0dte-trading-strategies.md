@@ -6,14 +6,13 @@ math: true
 categories: [quantitative-finance]
 tags: [options, volatility]
 img_path: /assets/img/posts/
-toc:
-published: false
+published: true
 ---
 Vilkov (2026) explores zero-days-to-expiration (0DTE) options structures on the SPX. Vilkov finds that these 0DTE option structures do not inherently offer meaningful reward relative to risk after accounting for market frictions. These 0DTE structures provide a relatively small market variance risk premium relative to the possibility of large losses. On the other hand, Vilkov also finds that some structures do offer meaningful edge after conditioning.
 
-The Vilkov study ranges over straddles, strangles, iron butterflies and condors, bull call and bear put spreads, call and put ratio spreads, and risk reversals. The experiments use SPX weekly (root SPXW) options from September 2016 to February 2026 with 30 minute option bars from CBOE including NBBO quotes and sizes, OHLC prices, and trade volume. For underlying prices, one minute bars from ThetaData are used for SPX and VIX data. My dataset is substantially smaller. I use 1 minute option bars sampled from Schwab from January 2026 to November 2026 and one minute bars for SPX and VIX for the same period (only 206 trading days). I reserved the period October to November 2026 as a set of testing samples.
+The Vilkov study ranges over straddles, strangles, iron butterflies and condors, bull call and bear put spreads, call and put ratio spreads, and risk reversals. The experiments use SPX weekly (root SPXW) options from September 2016 to February 2026 with 30 minute option bars from CBOE including NBBO quotes and sizes, OHLC prices, and trade volume. For underlying prices, one minute bars from ThetaData are used for SPX and VIX data. My dataset is substantially smaller. I use 1 minute option samples from Schwab from January 2026 to November 2026 and one minute bars for SPX and VIX for the same period (only 206 trading days). I reserved the period October to November 2026 as a set of testing samples.
 
-My experiments follow loosely modified versions of the three main steps in Vilkov's experiments. The first step is establishing baseline results for each of the unconditional strategies. I explore a more limited set of strategies than Vilkov focusing on risk defined strategies including put and call spreads, and iron condors and butterflies. Also, unlike Vilkov, I enter each spread choosing strikes based on predefined deltas (see [repo]() for complete strategy definitions). For the unconditional step, all strategies are entered by 9:30 CT and held until expiration at close 15:00 CT. My entry is 30 minutes later than Vilkov's.
+My experiments follow loosely modified versions of the three main steps in Vilkov's experiments. The first step is establishing baseline results for each of the unconditional strategies. I explore a more limited set of strategies than Vilkov focusing on risk defined strategies including put and call spreads, and iron condors and butterflies. Also, unlike Vilkov, I enter each spread choosing strikes based on predefined deltas (see the experiment [README](https://github.com/jwplatta/research/tree/main/experiments/quant/0dte-trading-rules#strategy-definitions) for complete strategy definitions). For the unconditional step, all strategies are entered by 9:30 CT and held until expiration at close 15:00 CT. My entry is 30 minutes later than Vilkov's.
 
 Each strategy's gross profit and loss $PNL_t$ on day $t$ is calculated as a fraction of the spot $S_t$ at entry:
 
@@ -31,7 +30,7 @@ $$
 \end{cases}
 $$
 
-The mid price of leg $l$ at entry, $\text{mid}_l$, is the price you paid or received to open the position. So $\text{intrinsic}_l - \text{mid}_l$ is the raw profit on one leg, i.e what it settled for minus what you paid for it. I divide by $S_t$ so that all results scale to a fraction of spot making results comparable across days with different index levels. Reported results multiply this fraction by 100 and deduce commissions of $1.25 per leg. Also, bid-ask execution costs and slippage are excluded.
+The mid price of leg $l$ at entry, $\text{mid}_l$, is the price you paid or received to open the position. So $\text{intrinsic}_l - \text{mid}_l$ is the raw profit on one leg, i.e what it settled for minus what you paid for it. I divide by $S_t$ so that all results scale to a fraction of spot making results comparable across days with different index levels. Reported results multiply this fraction by 100 and deduct commissions of $1.25 per leg. Also, bid-ask execution costs and slippage are excluded.
 
 The second step is to build a model to decide whether and how to trade a strategy. Vilkov considers three different prediction-to-position designs from features ranging over implied variables for volatility and skew, lagged realized SPX moments, and lagged strategy PNL terms:
 1. Return regression that regresses the strategy's returns on the features to predict the magnitude and direction of its same-day entry-to-expiration PNL.
@@ -44,7 +43,7 @@ $$
 p_t = \frac{1}{1 + e^{-(\alpha + \boldsymbol{\beta}^\top \mathbf{X}_t)}} \ \text{ trade if } p_t > 0.5
 $$
 
-where $\mathbf{X}_t$ is a vector of feature values on day $t$, $\boldsymbol{\beta}$ are the fitted coefficients, and $p_t$ is the model's estimated probability that the given strategy makes money that day. See the experiment [repo]() for the complete list of features and their definitions.
+where $\mathbf{X}_t$ is a vector of feature values on day $t$, $\boldsymbol{\beta}$ are the fitted coefficients, and $p_t$ is the model's estimated probability that the given strategy makes money that day. See the experiment [README](https://github.com/jwplatta/research/tree/main/experiments/quant/0dte-trading-rules#features) for the complete list of features and their definitions.
 
 Vilkov regresses the daily net PNL, $PNL_t^{net}$, on multiple panels of lagged features $X_{k,t}$ using OLS to find how well each features explains the PNL. I perform one regression per strategy for each panel. The features are first standardized in order compare coefficients across features. Also, to account for serial correlation, I cluster standard errors with monthly clusters, i.e. treating all daily observations within a month as a single cluster when computing standard errors:
 
@@ -106,3 +105,9 @@ I also combine all four strategies into an equal-weight basket by averaging thei
 | Test                 | 36   | +2.84 | 0.64     | -0.50  | 12         |
 
 This reproduction provides uneven evidence that conditional strategy selection is improving these trades structures. The call spread received the largest improvement from conditioning. However, improvements to put spreads, iron condors and butterflies are less consistent. Moreover, the equal-weight basket improves the Sharpe and max drawdown characteristics of any individual strategy. However, the results need further evidence given the small sample size of the experiments.
+
+This [notebook](https://github.com/jwplatta/research/blob/main/notebooks/shared/0dte-trading-rules.ipynb) contains the experiments on the unconditional and conditional strategies on training set as well as the feature regressions. The datasets used are not included because Schwab's data licensing terms restrict redistribution.
+
+## Works Cited
+
+- Vilkov, G. (2026). 0DTE trading rules Working [paper](https://doi.org/10.2139/ssrn.4641356).
